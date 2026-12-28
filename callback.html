@@ -1,1 +1,29 @@
-<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Callback - DMIS</title></head><body><h1>DMIS Callback</h1><p>Halaman callback otorisasi DMIS. Jika Anda diarahkan ke sini setelah menyetujui otorisasi, proses pengujian sedang berlangsung dan Anda dapat menutup halaman ini.</p></body></html>
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Callback - DMIS</title></head><body>
+<h1>DMIS Callback</h1>
+<p>Halaman callback otorisasi DMIS. Kalau kamu diarahkan ke sini setelah menyetujui otorisasi, klik tombol di bawah buat menukar code dan mengambil data profil serta video terbaru. Client secret cuma dipakai di browser ini dan tidak dikirim ke mana pun selain API TikTok.</p>
+<button id="run">Tukar code &amp; ambil data</button>
+<pre id="out"></pre>
+<script>
+document.getElementById('run').onclick = async () => {
+  const out = document.getElementById('out');
+  const code = new URLSearchParams(location.search).get('code');
+  if (!code) { out.textContent = 'Tidak ada parameter code di URL. Ulangi otorisasi dulu.'; return; }
+  const secret = prompt('Paste client secret sandbox DMIS:');
+  if (!secret) return;
+  out.textContent = 'Menukar code...';
+  try {
+    const body = new URLSearchParams({client_key:'sbawnnjkz2ujs7sdk5', client_secret:secret, code, grant_type:'authorization_code', redirect_uri:'https://naputex.github.io/dmis-pages/callback.html'});
+    const tok = await (await fetch('https://open.tiktokapis.com/v2/oauth/token/', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body})).json();
+    const safeTok = {...tok, access_token: tok.access_token ? '[ada, tidak ditampilkan]' : tok.access_token, refresh_token: tok.refresh_token ? '[ada, tidak ditampilkan]' : tok.refresh_token};
+    let text = 'TOKEN RESPONSE:\n' + JSON.stringify(safeTok, null, 2);
+    if (tok.access_token) {
+      const h = {Authorization:'Bearer ' + tok.access_token};
+      const user = await (await fetch('https://open.tiktokapis.com/v2/user/info/?fields=open_id,union_id,avatar_url,display_name,bio_description,profile_deep_link,is_verified,username,follower_count,following_count,likes_count,video_count', {headers:h})).json();
+      text += '\n\nUSER:\n' + JSON.stringify(user, null, 2);
+      const vids = await (await fetch('https://open.tiktokapis.com/v2/video/list/?fields=id,title,video_description,duration,cover_image_url,share_url,create_time,view_count,like_count,comment_count,share_count', {method:'POST', headers:{...h,'Content-Type':'application/json'}, body:JSON.stringify({max_count:5})})).json();
+      text += '\n\nVIDEOS:\n' + JSON.stringify(vids, null, 2);
+    }
+    out.textContent = text;
+  } catch (e) { out.textContent = 'Error: ' + e.message; }
+};
+</script></body></html>
