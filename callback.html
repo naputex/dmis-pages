@@ -1,6 +1,7 @@
 <!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Callback - DMIS</title></head><body>
 <h1>DMIS Callback</h1>
-<p>Halaman callback otorisasi DMIS. Kalau kamu diarahkan ke sini setelah menyetujui otorisasi, klik tombol di bawah buat menukar code dan mengambil data profil serta video terbaru. Client secret cuma dipakai di browser ini dan tidak dikirim ke mana pun selain API TikTok.</p>
+<p>Halaman callback otorisasi DMIS. Paste client secret sandbox di kolom bawah, lalu klik tombolnya. Secret cuma dipakai di browser ini dan tidak dikirim ke mana pun selain API TikTok.</p>
+<input id="secret" type="password" placeholder="Client secret sandbox" size="50">
 <button id="run">Tukar code &amp; ambil data</button>
 <pre id="out"></pre>
 <script>
@@ -8,8 +9,8 @@ document.getElementById('run').onclick = async () => {
   const out = document.getElementById('out');
   const code = new URLSearchParams(location.search).get('code');
   if (!code) { out.textContent = 'Tidak ada parameter code di URL. Ulangi otorisasi dulu.'; return; }
-  const secret = prompt('Paste client secret sandbox DMIS:');
-  if (!secret) return;
+  const secret = document.getElementById('secret').value.trim();
+  if (!secret) { out.textContent = 'Isi client secret dulu.'; return; }
   out.textContent = 'Menukar code...';
   try {
     const body = new URLSearchParams({client_key:'sbawnnjkz2ujs7sdk5', client_secret:secret, code, grant_type:'authorization_code', redirect_uri:'https://naputex.github.io/dmis-pages/callback.html'});
